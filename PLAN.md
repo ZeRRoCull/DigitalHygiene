@@ -19,14 +19,13 @@
 **Цель:** Настроенная среда разработки расширения с горячей перезагрузкой.
 
 ### Задачи
-- [ ] Выбрать сборку: **WXT** (рекомендуется) или **CRXJS + Vite**
-- [ ] Инициализировать проект расширения в папке `extension/`
-- [ ] Настроить `manifest.json` (Manifest V3):
+- [ ] Инициализировать проект расширения на **WXT** в папке `extension/`
+- [ ] Настроить `manifest.json` (Manifest V3) через WXT конфиг:
   - permissions: `management`, `cookies`, `webRequest`, `storage`, `sidePanel`, `tabs`, `scripting`
   - host_permissions: `<all_urls>` (для аудита трекеров)
   - side_panel: страница настроек/дашборда
-- [ ] Настроить TypeScript, ESLint, Prettier
-- [ ] Добавить React + Svelte (по предпочтению) для UI
+- [ ] Настроить TypeScript, ESLint, Prettier (WXT даёт из коробки)
+- [ ] Добавить **React** для UI (WXT поддерживает официально)
 - [ ] Настроить `chrome.storage` + IndexedDB обёртки
 - [ ] Скрипт обновления баз трекеров/расширений (JSON в репо)
 
@@ -37,9 +36,9 @@
 
 ---
 
-## 2. MVP: Аудит расширений (Фаза 1)
+## 2. MVP: Аудит расширений + Трекеры (Фаза 1)
 
-**Цель:** Показать список установленных расширений с оценкой риска и понятными объяснениями на русском.
+**Цель:** Показать список установленных расширений с оценкой риска + базовая статистика трекеров за неделю.
 
 ### Задачи
 - [ ] `chrome.management.getAll()` — получить список расширений
@@ -53,14 +52,21 @@
   > «Это расширение видит все сайты, которые вы открываете, и может читать вашу историю. Последнее обновление было 2 года назад. Рекомендуем удалить.»
 - [ ] UI: таблица/карточки с цветовой индикацией риска, сортировка, фильтр
 - [ ] Кнопка «Открыть настройки расширения» → `chrome.runtime.openOptionsPage()` или ссылка на `chrome://extensions/`
+- [ ] **Трекеры (базовый MVP):**
+  - Подключить одну базу трекеров: **DuckDuckGo Tracker Radar** (Apache 2.0, простая лицензия)
+  - `webRequest.onCompleted` — логирование сторонних запросов (домен, URL, тип ресурса)
+  - Агрегация за 7 дней: домен → компания-трекер → количество запросов/сайтов
+  - Хранение в IndexedDB (очистка старше 30 дней)
+  - UI: простая таблица «Кто вас отслеживал», топ-10 доменов, детализация по сайтам
 
 ### Критерии готовности
 - Список расширений загружается за < 500 мс
 - Каждое расширение имеет риск (high/medium/low) и объяснение на русском
+- Статистика трекеров накапливается в фоне, UI показывает топ-10 за неделю
 - UI отзывчивый, работает в side panel
 
 ### Коммит
-`feat(ext): MVP — audit extensions with risk scoring and RU explanations`
+`feat(ext): MVP — audit extensions with risk scoring, RU explanations + basic tracker stats`
 
 ---
 
@@ -92,29 +98,29 @@
 
 ---
 
-## 4. Трекеры и куки (Фаза 3)
+## 4. Трекеры и куки — расширенная версия (Фаза 3)
 
-**Цель:** Показать, кто отслеживал пользователя за неделю.
+**Цель:** Полный отчёт о трекерах с множественными базами, куками и визуализацией.
 
 ### Задачи
-- [ ] Подключить базы трекеров (JSON в репо):
-  - **DuckDuckGo Tracker Radar** (Apache 2.0)
+- [ ] Подключить дополнительные базы трекеров (JSON в репо):
   - **Disconnect** (проверка лицензии)
   - **EasyPrivacy** (GPL — только для личного использования)
   - **WhoTracks.me** (CC BY 4.0)
-- [ ] `webRequest.onCompleted` — логирование сторонних запросов (домен, URL, тип ресурса)
+  - Объединить в единый нормализованный формат с приоритетами
 - [ ] `chrome.cookies.getAll()` — сбор кук сторонних доменов
-- [ ] Агрегация за 7 дней: домен → компания-трекер → количество запросов/сайтов
-- [ ] Хранение в IndexedDB (очистка старше 30 дней)
-- [ ] UI: график/таблица «Кто вас отслеживал», топ-10 компаний, детализация по сайтам
+- [ ] Классификация кук: необходимые / функциональные / аналитика / реклама / трекинг
+- [ ] Агрегация за 30 дней: тренды, новые трекеры, ушедшие трекеры
+- [ ] UI: графики (Recharts или простой SVG), фильтры по категориям, экспорт отчёта в JSON
+- [ ] Скрипт автообновления баз (GitHub Action / локальный npm-скрипт)
 
 ### Критерии готовности
-- База трекеров обновляется скриптом при релизе
-- Статистика накапливается в фоне, не замедляет браузер
-- UI показывает понятные цифры: «Google Analytics отслеживал вас на 47 сайтах за неделю»
+- Несколько баз работают вместе, дубликаты слиты
+- Куки классифицируются, пользователь видит «трекинговые куки» отдельно
+- UI показывает тренды за месяц, не только неделю
 
 ### Коммит
-`feat(ext): trackers — weekly tracking report with tracker databases`
+`feat(ext): trackers — multi-database, cookie classification, 30-day trends, charts`
 
 ---
 
@@ -220,23 +226,23 @@
 
 ## 9. Публикация (Фаза 8)
 
-**Цель:** Расширение доступно в Chrome Web Store и Edge Add-ons.
+**Цель:** Расширение доступно через GitHub Releases (ручная установка), опционально — Edge Add-ons.
 
 ### Задачи
-- [ ] Продакшн-сборка: `npm run build` → zip для магазинов
+- [ ] Продакшн-сборка: `npm run build` → zip для релиза
 - [ ] Иконки 16/32/48/128, промо-скриншоты (1280x800), описание на RU/EN
-- [ ] Политика приватности (GitHub Pages или отдельный файл в репо)
-- [ ] Chrome Web Store: оплата $5 (заготовить карту), модерация ~несколько дней
-- [ ] Edge Add-ons: бесплатно, модерация быстрее
-- [ ] GitHub Releases: автоматический workflow для zip-артефактов
-- [ ] README с инструкцией по ручной установке (developer mode)
+- [ ] Политика приватности (файл в репо / GitHub Pages)
+- [ ] GitHub Releases: автоматический workflow (GitHub Actions) для сборки и публикации zip-артефактов при теге
+- [ ] README с подробной инструкцией по ручной установке (Developer Mode) для Chrome и Edge
+- [ ] (Опционально) Edge Add-ons: бесплатно, модерация быстрее — если решишь опубликовать
 
 ### Критерии готовности
-- Расширение установлено из магазина работает идентично dev-версии
-- Страница в магазине имеет скриншоты и понятное описание на двух языках
+- `git tag v1.0.0 && git push --tags` → автоматически создаёт Release с zip
+- README содержит пошаговую инструкцию установки на RU/EN
+- Расширение из zip устанавливается и работает идентично dev-версии
 
 ### Коммит
-`chore(release): v1.0.0 — prepare for Chrome Web Store and Edge Add-ons`
+`chore(release): v1.0.0 — GitHub Releases workflow, manual install guide`
 
 ---
 
@@ -256,14 +262,14 @@
 
 1. `init: project setup` — MEMORY.md, PLAN.md, git init
 2. `chore(ext): scaffold with WXT + React + TS`
-3. `feat(ext): MVP — audit extensions with risk scoring and RU explanations`
+3. `feat(ext): MVP — audit extensions with risk scoring, RU explanations + basic tracker stats`
 4. `feat(ext): MVP — password check via k-anonymity and CSV import`
-5. `feat(ext): trackers — weekly tracking report with tracker databases`
+5. `feat(ext): trackers — multi-database, cookie classification, 30-day trends, charts`
 6. `feat(ext): privacy checklists for Google, Yandex, VK, Telegram, Windows, Chrome`
 7. `feat(ext): fingerprint & WebRTC leak test with RU explanations`
 8. `feat(ext): hygiene score 0-100, top-5 actions, history, share card`
 9. `feat(i18n): full RU/EN localization with language switcher`
-10. `chore(release): v1.0.0 — prepare for Chrome Web Store and Edge Add-ons`
+10. `chore(release): v1.0.0 — GitHub Releases workflow, manual install guide`
 
 ---
 
